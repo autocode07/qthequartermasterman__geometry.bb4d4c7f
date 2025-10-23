@@ -285,30 +285,6 @@ class Construction:
                 return internal_point
         return None
 
-    def update_intersections_with_object(self, obj: Object) -> {Point}:
-        """
-        Calculate the set of intersection points with the given object and all other objects in the construction.
-
-        TODO: Find a way to do this in less than O(n) time, where n is the number of shapes
-
-        :param obj: the other object of which we should calculate the intersections with.
-        :return: a set of intersection points
-        """
-        # The set of intersection points we will eventually return.
-        intersections: {Point} = set()
-        # Check every line except our given object
-        for line in self.lines - {obj}:
-            intersections.update(self.find_intersections(obj, line))
-        # check every circle except our given object
-        for circle in self.circles - {obj}:
-            intersections.update(self.find_intersections(obj, circle))
-
-        # Update the set of points to include the newly-found intersection points
-        self.points.update(intersections)
-
-        # Return our result
-        return intersections
-
     def check_lengths(self, length: Expr) -> bool:
         """
         Check every length in a construction and compare against the given length
@@ -446,18 +422,6 @@ class Construction:
         if type(point) is Point:
             point = point.numpy()
         return (point * resolution / (2 * boundary_radius) + origin).round().astype(np.uint16)
-
-    @staticmethod
-    def _image_to_point_space(pixel_coordinates: np.array, boundary_radius: int, resolution: int) -> np.array:
-        """
-        Convert a set of coordinates in image space to coordinates in point space
-        :param pixel_coordinates: np.array holding the pixel coordinates
-        :param boundary_radius: how far in point space is included in image
-        :param resolution: number of pixels across the image
-        :return: np.array containing the coordinates in point space.
-        """
-        pix_origin = np.array([resolution / 2, resolution / 2])
-        return np.array((pixel_coordinates - pix_origin) * (2 * boundary_radius) / resolution)
 
     def get_nearest_point(self, pixel_coordinates: np.array, boundary_radius: int,
                           resolution: int, not_points: [Point] = None) -> Point:
@@ -616,49 +580,6 @@ class Construction:
         # Simplify all the actions so we do not get duplicates
         self.actions = {action.simplify() for action in self.actions}
         return self.actions
-
-    @staticmethod
-    def _boundary_endpoints_image_space_from_line(line: Line, boundary_radius: int, resolution: int) -> (
-            np.array, np.array):
-        """
-        Generate the end points of a line in image space. By default, a matplotlib line only draws segments. To extend
-        the line to the ends, we need to do some more math.
-        :param line: the Line we want to draw
-        :param boundary_radius: how far from the origin in point space can we see in the image.
-        :param resolution: Number of pixels across the image
-        :return: tuple of two np.arrays that each contain pixel coordinates of the line at teh edge.
-        """
-        point1 = line.point1.numpy()
-        point2 = line.point2.numpy()
-        # Without loss of generality, assume point1 has the smaller y coordinate
-        if point1[1] > point2[1]:
-            point1, point2 = point2, point1
-        # Get the direction vector between the two points
-        direction_vector = point2 - point1
-        # If the slope > 1 (i.e. the y grows faster than x), we check intersections on the tops. Otherwise the sides
-        if abs(direction_vector[0]) < abs(direction_vector[1]):
-            dist_to_top = boundary_radius - point1[1]  # Difference from top boundary to the y of p1
-            # Scale the direction vector by the distance to top / y of direction_vector
-            top_point = point1 + direction_vector * dist_to_top / direction_vector[1]
-            # top_point = point1+direction_vector*resolution/(2*boundary_radius)
-            # Repeat for bottom
-            dist_to_bottom = boundary_radius + point1[1]
-            bottom_point = point1 - direction_vector * dist_to_bottom / direction_vector[1]
-
-            # Return the tuple of points
-            return (Construction._point_to_image_space(top_point, boundary_radius, resolution),
-                    Construction._point_to_image_space(bottom_point, boundary_radius, resolution))
-        else:  # Find where it intersects with the sides
-            dist_to_right = boundary_radius - point1[0]  # Difference from top boundary to the y of p1
-            # Scale the direction vector by the distance to top / y of direction_vector
-            right_point = point1 + direction_vector * dist_to_right / direction_vector[0]
-            # Repeat for bottom
-            dist_to_left = boundary_radius + point1[0]
-            left_point = point1 - direction_vector * dist_to_left / direction_vector[0]
-
-            # Return the tuple of points
-            return (Construction._point_to_image_space(left_point, boundary_radius, resolution),
-                    Construction._point_to_image_space(right_point, boundary_radius, resolution))
 
     def numpy(self, boundary_radius: int, resolution: int, interesting=False) -> np.array:
         """
@@ -831,29 +752,6 @@ class Construction:
         sorts = nx.algorithms.dag.all_topological_sorts(directed_graph)
         sorts_list = list(sorts)
         return object_labels, sorts_list
-
-    def plain_text(self, boundary_radius: int, resolution: int, interesting=False):
-        numpy = self.numpy(boundary_radius, resolution, interesting)
-        numpy = numpy.sum(axis=0)  # Condense everything to one matrix.
-        for row in numpy:
-            line_string = ''  # Store each line
-            for column in row:
-                line_string += '*' if column > 0 else ' '
-            print(line_string)
-
-    def execute_move(self, move_number):
-        """
-
-        :param move_number: index of the correct action in self.actions
-        :return:
-        """
-        move = self.actions[move_number]
-        if type(move) == type(Line):
-            self.add_line(move.point1, move.point2, interesting=True)
-        elif type(move) == type(Circle):
-            self.add_circle(move.point1, point2=move.point2, interesting=True)
-        else:
-            raise NotImplementedError
 
     def simplify(self):
         self.points = {point.simplify() for point in self.points}
