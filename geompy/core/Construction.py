@@ -250,12 +250,6 @@ class Construction:
             # Calculate the center of the intersection area
             center_of_intersection_area = center1 + dis_to_area_center * diff_between_centers * distance_recip
             if dis_to_area_center == r1:
-                # The two circles are tangent and thus intersect at exactly one point
-                # Technically this check is unnecessary, since the below computation will return two equal points.
-                # But to save on speed, we can just return the center point, since we know that is the single
-                # intersection point
-                return {center_of_intersection_area}
-            else:
                 # Two circles intersect at two points
                 height = sqrt(r1 ** 2 - dis_to_area_center ** 2)
                 x2 = center_of_intersection_area.x
@@ -271,6 +265,12 @@ class Construction:
                 x4 = x2 - y_displacement
                 y4 = y2 + x_displacement
                 return {Point(x3, y3), Point(x4, y4)}
+            else:
+                # The two circles are tangent and thus intersect at exactly one point
+                # Technically this check is unnecessary, since the below computation will return two equal points.
+                # But to save on speed, we can just return the center point, since we know that is the single
+                # intersection point
+                return {center_of_intersection_area}
 
     def find_point(self, point: Point):
         """
