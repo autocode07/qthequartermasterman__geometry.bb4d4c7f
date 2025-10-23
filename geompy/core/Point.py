@@ -23,10 +23,7 @@ class Point(Object):
         self._simplified = pre_simplified
 
     def __eq__(self, other):
-        if isinstance(other, Point):
-            return equals(self.x, other.x) and equals(self.y, other.y)
-        else:
-            return False
+        pass
 
     def __sub__(self, other):
         return Point(self.x - other.x, self.y - other.y)
