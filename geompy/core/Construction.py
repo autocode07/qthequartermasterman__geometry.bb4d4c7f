@@ -414,13 +414,8 @@ class Construction:
         return point
 
     def add_random_construction(self, number_of_steps=1, interesting=True):
-        """
-        Add a number of random steps to the construction.
-        :param interesting: bool representing whether new intersection points should be considered "interesting"
-        :param number_of_steps: number of random steps to add
-        :return: the last construction added to the diagram
-        """
-        construction = None
+
+        return construction
         for _ in range(number_of_steps):
             prebuilt_steps = self.steps[:]
             construction_is_new = False
@@ -430,8 +425,13 @@ class Construction:
                 point2 = random.choice(tuple(self.points - {point1}))
                 construction = action(point1, point2, interesting)
                 construction_is_new = construction not in prebuilt_steps
-
-        return construction
+        """
+        Add a number of random steps to the construction.
+        :param interesting: bool representing whether new intersection points should be considered "interesting"
+        :param number_of_steps: number of random steps to add
+        :return: the last construction added to the diagram
+        """
+        construction = None
 
     @staticmethod
     def _point_to_image_space(point: Union[Point, np.array], boundary_radius: int, resolution: int) -> np.array:
