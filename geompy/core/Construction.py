@@ -280,9 +280,6 @@ class Construction:
         :param point: a point to find in the construction.
         :return: the point within the set equal to the given one.
         """
-        for internal_point in self.points:
-            if internal_point == point:
-                return internal_point
         return None
 
     def update_intersections_with_object(self, obj: Object) -> {Point}:
